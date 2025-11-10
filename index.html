@@ -1,0 +1,1495 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>UsefulMenu@nekotti0227</title>
+<meta name="theme-color" content="#8000ff">
+<script>
+(async () => {
+const manifest = {
+  "name": "UsefulMenuVer.1.7",
+  "short_name": "UsefulMenu",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [
+    {
+      "src": "https://pbs.twimg.com/media/G5LT5DubIAEC9yM?format=jpg&name=medium",
+      "sizes": "192x192",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "https://pbs.twimg.com/media/G5LT5DubIAEC9yM?format=jpg&name=medium",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+};
+  const blob = new Blob([JSON.stringify(manifest)], { type: "application/json" });
+  const manifestURL = URL.createObjectURL(blob);
+  const link = document.createElement("link");
+  link.rel = "manifest";
+  link.href = manifestURL;
+  document.head.appendChild(link);
+
+  if ('serviceWorker' in navigator) {
+    const swCode = `
+      const CACHE_NAME = 'usefulmenu-v1';
+      const urlsToCache = ['./'];
+      self.addEventListener('install', e => e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(urlsToCache))));
+      self.addEventListener('fetch', e => e.respondWith(caches.match(e.request).then(r => r || fetch(e.request))));
+    `;
+    const swBlob = new Blob([swCode], { type: 'text/javascript' });
+    const swURL = URL.createObjectURL(swBlob);
+    navigator.serviceWorker.register(swURL)
+      .then(r => console.log('Service Worker registered.'))
+      .catch(e => console.error('SW registration failed', e));
+  }
+})();
+</script>
+
+<style>
+  html, body {
+    touch-action: manipulation;
+    overscroll-behavior: none;
+  }
+  body {
+    margin: 0;
+    font-family: monospace;
+    color: #fff;
+    height: 100vh;
+    background: linear-gradient(145deg, #525d, #529, #526d, #502);
+    overflow: hidden;
+  }
+  #bgFrame {position:fixed;top:0;left:0;width:100%;height:100%;border:none;z-index:0;}
+  #floatBtn {
+    position:fixed;
+    bottom:20px;
+    right:20px;
+    width:60px;
+    height:60px;
+    border-radius:50%;
+    cursor:pointer;
+    z-index:1000;
+    user-select:none;
+    touch-action:none;
+  }
+  #uiWindow {
+    display:none;
+    position:fixed;
+    top:60px;
+    left:60px;
+    width:370px;
+    height:300px;
+    background:linear-gradient(rgba(34,34,34,0.7),rgba(34,34,34,0.5)),
+      url('https://pbs.twimg.com/media/G5LUR1MbIAIx3ZE?format=jpg&name=medium') center/cover no-repeat;
+    border:2px solid #555;
+    border-radius:8px;
+    box-shadow:0 0 15px #000;
+    z-index:999;
+    display:flex;
+    flex-direction:column;
+    transform-origin:center center;
+  }
+  #uiHeader {
+    background:linear-gradient(145deg,#525d,#529,#526d,#502);
+    padding:8px;
+    cursor:move;
+    border-bottom:1px solid #444;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    user-select:none;
+  }
+  #uiTitle{display:flex;align-items:center;gap:10px;}
+  #sizeControl{width:150px;}
+  #uiContent{padding:15px;flex:1;display:flex;flex-direction:column;}
+button{
+  width:100%;
+  padding:9px;
+  margin-top:6px;
+  border:none;
+  border-radius:5px;
+  background: rgba(85,85,85,0.6);
+  color:white;
+  cursor:pointer;
+  backdrop-filter: blur(0px);
+  transition: background 0.3s;
+}
+button:hover{
+  background: rgba(119,119,119,0.7);
+}
+
+  #codeList{display:none;flex-direction:column;flex:1;}
+  #searchArea{display:flex;gap:7px;margin-bottom:9px;}
+  #search{flex:1;padding:2px;border-radius:5px;border:1px solid #444;background:#222;color:#fff;}
+  #backBtn{padding:5px 10px;border:none;border-radius:5px;background:#444;color:#fff;cursor:pointer;}
+  #list{flex:1;overflow-y:auto;border:1px solid #444;border-radius:5px;padding:5px;max-height:185px;}
+  .code-item{padding:5px;border-bottom:1px solid #444;cursor:pointer;}
+  .code-item:hover{background:#333;}
+ 
+  #toast {
+  position: fixed;
+  top: -80px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 20px;
+  border-radius: 24px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  z-index: 2000;
+  font-size: 14px;
+  font-weight: 700;
+  max-width: 80%;
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.6);
+  transition: top 0.2s ease, opacity 0.3s ease;
+  opacity: 0.95;
+  background: url('https://pbs.twimg.com/media/G4D_5PnXIAAc51c?format=jpg&name=small') center/cover no-repeat;
+  backdrop-filter: blur(10px) brightness(1.1);
+  border: 1px solid rgba(255, 5, 5, 0.825);
+}
+
+#toastText {
+  background: linear-gradient(90deg, red, orange, yellow, green, cyan, blue, violet, red);
+  background-size: 300%;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-weight: 900;
+  animation: rainbowShift 3s linear infinite;
+}
+
+@keyframes rainbowShift {
+  0% {background-position: 0% 50%;}
+  100% {background-position: 150% 50%;}
+}
+.custom-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+.small-btn {
+  flex: 1;
+  font-size: 0.8em;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(80, 80, 80, 0.7);
+  color: #fff;
+  border: none;
+  cursor: pointer;
+  transition: 0.2s;
+}
+.small-btn:hover {background: rgba(120, 120, 120, 0.9);}
+@keyframes slideDownUp{0%{top:-80px;}10%{top:30px;}90%{top:30px;}100%{top:-80px;}}
+.char-tile {
+  background:#222;
+  border:1px solid #444;
+  border-radius:6px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  padding:4px;
+  gap:2px;
+  font-size:10px;
+  cursor:pointer;
+}
+
+.char-tile img {
+  width:100%;
+  height:60px;
+  object-fit:cover;
+  border-radius:4px;
+}
+#catalogGrid {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fill,minmax(70px,1fr));
+  margin-top: 10px;
+  max-height: 183px;
+  overflow-y: auto;
+}
+
+
+</style>
+</head>
+
+<body>
+<iframe id="bgFrame"></iframe>
+<img id="floatBtn" src="https://pbs.twimg.com/media/G5LT5DubIAEC9yM?format=jpg&name=medium" alt="button">
+
+<div id="uiWindow">
+  <div id="uiHeader">
+    Useful Menu <div id="uiTitle">@nekotti0227</div>
+    <input type="range" id="sizeControl" min="0.5" max="2" step="0.1" value="1">
+  </div>
+  <div id="uiContent">
+<div id="charCatalog" style="display:none; flex-direction:column; gap:10px; padding:10px;">
+  <div style="display:flex; gap:7px;">
+    </button>
+    <input id="catalogSearch" placeholder="search..." 
+      style="flex:1;padding:6px;border-radius:6px;border:1px solid #444;background:#222;color:#fff;">
+      <button id="backCatalogBtn"
+      style="padding:6px 10px;border:none;border-radius:5px;background:#444;color:#fff;cursor:pointer;">
+      Back
+  </div>
+  <div id="catalogGrid"
+    style="display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));margin-top:10px;">
+  </div>
+</div>
+    <div id="menu">
+      <button id="PrayerName">Prayer Name</button>
+      <button id="yokorowa_PRO">PRO-Yokorowa_All characters</button>
+      <button id="CopyNote">Disposable Copy Note</button>
+
+      <button id="toggleFloatBtn" style="display:none;">Custom/Reset Button</button>
+      <button id="customweb" style="display:none;">Custom WebURL</button>
+      <button id="changeImage" style="display:none;">Custom UI</button>
+
+      <button id="openCatalog">Illustration Collection</button>
+            <button id="IMGURL">Copy imageURL</button>
+      <button id="customMainBtn">Design Settings</button>
+    </div>
+    <div id="customArea" style="display:none; flex-direction:column; gap:1px; margin-top:6px;">
+      <button id="custom_toggleFloat">Custom/Reset Button</button>
+      <button id="custom_customweb">Custom/Reset WebURL</button>
+      <button id="custom_changeImage">Custom/Reset UI</button>
+      <button id="custom_toastImg">Custom/Reset Toast</button>
+      <button id="sendFeedbackBtn">Submit your feedback</button>
+      <button id="custom_back">Back</button>
+    </div>
+
+    <div id="codeList">
+      <div id="searchArea">
+        <input type="text" id="search" placeholder="search...">
+        <button id="backBtn">Back(menu)</button>
+      </div>
+      <div id="list"></div>
+    </div>
+
+    <div id="copyNoteArea" style="display:none; flex-direction:column; gap:10px; padding:10px;">
+      <textarea id="noteInput" placeholder="Write your note here..." rows="6" 
+        style="width:100%; background:#222; color:#fff; border:1px solid #444; border-radius:5px; padding:8px;"></textarea>
+      <div class="custom-buttons">
+        <button id="copyNoteBtn" class="small-btn">Copy</button>
+        <button id="resetNoteBtn" class="small-btn">Reset</button>
+        <button id="backNoteBtn" class="small-btn">Back</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"><span id="toastText">コピーしました！</span></div>
+
+<script>
+function makeDraggable(el, handle){
+  let offsetX,offsetY;
+  (handle||el).addEventListener("touchstart",e=>{
+    let t=e.touches[0];offsetX=t.clientX-el.offsetLeft;offsetY=t.clientY-el.offsetTop;
+  });
+  (handle||el).addEventListener("touchmove",e=>{
+    let t=e.touches[0];el.style.left=(t.clientX-offsetX)+"px";el.style.top=(t.clientY-offsetY)+"px";
+  });
+}
+makeDraggable(document.getElementById("floatBtn"));
+makeDraggable(document.getElementById("uiWindow"),document.getElementById("uiHeader"));
+document.getElementById("floatBtn").addEventListener("click",()=>{
+  const w=document.getElementById("uiWindow");
+  w.style.display=w.style.display==="none"?"flex":"none";
+});
+
+function renderCharacters(list) {
+  catalogGrid.innerHTML = "";
+  list.forEach(c => {
+    const tile = document.createElement("div");
+    tile.className = "char-tile";
+    tile.innerHTML = `
+      <img src="${c.img}">
+      <div>${c.name}</div>
+    `;
+    catalogGrid.appendChild(tile);
+  });
+}
+
+const codes1=[
+  "Йэз㌼Х₂Ⓐн❷＿",
+  "鷲を射抜く讃歌となれ",
+  "植民のナンセンス",
+  "敬弔を胸に反撃を期す",
+  "永世平和と自由を掲ぐ",
+  "薫る花は凛と咲く",
+  "凍てつく世界の果て",
+  "殞落日本の英霊へ敬礼",
+  "翻る十時は自由を示す",
+  "歴史は未来に語り継ぐ",
+  "半狂乱イレデンタ妄執",
+  "☆××☆××☆",
+  "紋章を胸に称賛を唱う",
+  "千年の誓いと共に",
+  "年々薄まる暗黒の景色",
+  "3.14♪",
+  "≪++",
+  "haktu",
+  "Question¿?",
+  "失敗だってデフォルト",
+  "¥++",
+  "機械生命体に知識を",
+  "絶望だって共に在ろう",
+  "千の讃歌に風が散る",
+  "はまやわらのファン",
+  "参政党は国民主権なし",
+  "楽観主義のストーリー",
+  "黒き鷲が空を舞う",
+  "朽ちることなき灰の夢",
+  "十字架を永遠に掲げよ",
+  "Йэз㌼L₂Axis",
+  "£**",
+  "Yummy fan♪",
+  "闇雲ファン。",
+  "やみ官1219だぁよ",
+  "Йэз㌼L₂Ⓐⓧ❷⑥",
+  "平和の大地",
+  "☆★☆",
+  "日本に栄光をください",
+  "救済の地上の楽園を",
+  "クラムボンは笑ったよ",
+  "終焉の時よ",
+  "___",
+  "opt\/",
+  "（　）",
+  "アクセスガイド",
+  "永劫の大いなる大地よ",
+  "完全無欠の模倣",
+  "mix",
+  "(´；ω；｀)",
+  "＿＿＿",
+  "Ззз",
+  "ГпБ",
+  "BAD Soul",
+  "警衛せよと縋る精神論",
+  "‎ﷺ(バグらせ)",
+  "差別が創る優位性",
+  "闇雲さん好き",
+  "永劫の飽くなき忠誠を",
+  "叛服の歪んだ幻想を",
+  "Clover",
+  "忘却前夜",
+  "輪廻のトロフィー",
+  "麤麤麤",
+  "最弱奴隷弱体化覇者",
+  "｜｜｜",
+  "ΩΩΩ",
+  "iPad勢",
+  "ωωω",
+  "はーと",
+  "よる@自滅系ゴキブリ",
+  "ねこやわら",
+  "°°°",
+  "•••",
+  "atgwmgjaad",
+  "ゴリラ軍隊長〆匿名様",
+  "NxtF",
+  "十字は自由を示す",
+  "帝国の傘下となれよ"
+  ];
+
+const codes6=[
+  "https://pbs.twimg.com/media/G5LT5DubIAEC9yM?format=jpg&name=medium(見上げる桜ミヅハ)",
+  "https://pbs.twimg.com/media/G5LUR1MbIAIx3ZE?format=jpg&name=medium(クリスマスアリシア桜ミヅハ)",
+  "https://pbs.twimg.com/media/G5LUR1NbIAUhKMr?format=jpg&name=medium(アリシアチョコプリ桜ミヅハ)",
+  "https://pbs.twimg.com/media/G1SwTnmbQAkzLcR?format=jpg&name=large(ゆめプリ)",
+  "https://pbs.twimg.com/media/G5LU6dxbsAApimR?format=jpg&name=large(クリスマスリーナ)",
+  "https://pbs.twimg.com/media/G5LU6dybIAIkjlF?format=jpg&name=large(チョコプリ🫶)",
+  "https://pbs.twimg.com/media/G5a3ZQPbcAEiaWe?format=jpg&name=small(やみっちあいこん)",
+  "https://pbs.twimg.com/media/G5a3ZQMbMAAItjc?format=jpg&name=360x360(猫雲)",
+  "https://pbs.twimg.com/media/G5a3ZQNaQAACmxC?format=jpg&name=medium(遺影やわら)",
+  "https://pbs.twimg.com/media/G5a3ZQObcAInvNk?format=jpg&name=medium(LG宝箱)",
+  "https://pbs.twimg.com/media/G5LVVmBbcAA8yKz?format=jpg&name=medium(☆EP桜ミヅハ)",
+  "https://pbs.twimg.com/media/G5LVVmFbEAAXNBo?format=jpg&name=medium(巫女シア)",
+  "https://pbs.twimg.com/media/G5LVVmEbgAA1Lq9?format=jpg&name=medium(クリシア達)",
+  "https://pbs.twimg.com/media/G5LVVmBbkAAj4v5?format=jpg&name=medium(ハロメイべりぃ)",
+  "https://pbs.twimg.com/media/G4f4c21bkAAcaXH?format=jpg&name=small(浴衣アリシア公式)",
+  "https://pbs.twimg.com/media/G4QToE7XYAAKuiS?format=jpg&name=medium(ハロメイ)",
+  "https://pbs.twimg.com/media/G246syyagAAPuPU?format=jpg&name=large(みあ/イスオリ)",
+  "https://cdn.mirrativ.com/mirrorman-prod/image/profile_image/6da4695f8f71e48397c70dee7510dfbaf4d039e2f17efb64a3cc053aae582130_m.jpeg?1761840516(ゆんふぁあいこん)",
+  "https://cdn.mirrativ.com/mirrorman-prod/image/thumbnail_image_url/c79d4f8467b465e012420b3cd308a53a2e3d043d6358a8a12652316252a06ade_m.jpeg?1759503272(ゆんふぁサムネ)"
+  ];
+  
+const codes5=[
+"LGえと（SH）(LG)(ブレイク)",
+"かどっこカバ（食事中）(LG)(ブレイク)",
+"クマ(LG)(ブレイク)",
+"シヴァ（PL）(LG)(ブレイク)",
+"ぴょんちー(LG)(ブレイク)",
+"レッド・フレイム(LG)(ブレイク)",
+"炎舞 ノココ(LG)(ブレイク)",
+"月華妖姫 ラビ(LG)(ブレイク)",
+"最強！ナビ狐 いなり(LG)(ブレイク)",
+"紫蝶の騎士 フィー(LG)(ブレイク)",
+"深淵の裁断者 カパ(LG)(ブレイク)",
+"正義の剣 海斗(LG)(ブレイク)",
+"配達ライダー 覚醒人狼(LG)(ブレイク)",
+"白銀の滑空者 アルフレッド(LG)(ブレイク)",
+"夜明けの漢 マスティフ(LG)(ブレイク)",
+"LGゆあんくん（SH）(LG)(ウェイト)",
+"えと（PL）(LG)(ウェイト)",
+"くまになりたい！プティ(LG)(ウェイト)",
+"ディノシャーク（浅黄）(LG)(ウェイト)",
+"すもっぴ(LG)(ウェイト)",
+"なおきり（MG）(LG)(ウェイト)",
+"ハスキー刑事(LG)(ウェイト)",
+"パワフル獅音くん(LG)(ウェイト)",
+"豊臣秀吉(LG)(ウェイト)",
+"白ギャル 恭子(LG)(ウェイト)",
+"LGなおきり（海賊）(LG)(スピード)",
+"アーサー(LG)(スピード)",
+"オックス(LG)(スピード)",
+"オニマル(LG)(スピード)",
+"お掃除冥土 メイ(LG)(スピード)",
+"クマ？(LG)(スピード)",
+"クリスタルラスカル(LG)(スピード)",
+"じゃぱぱ（MG）(LG)(スピード)",
+"じゃぱぱ（囚人）(LG)(スピード)",
+"ソフィ(LG)(スピード)",
+"たっつん（PL）(LG)(スピード)",
+"どぬく（囚人）(LG)(スピード)",
+"にじっくま(LG)(スピード)",
+"ピンク・スパークル(LG)(スピード)",
+"マスクド スズカ(LG)(スピード)",
+"ミニポップ（水着）(LG)(スピード)",
+"モコモコ うちゅうねこ(LG)(スピード)",
+"ルクス(LG)(スピード)",
+"レイジ(LG)(スピード)",
+"レジェンドおおはらMEN(LG)(スピード)",
+"レジェンドおんりー(LG)(スピード)",
+"レジェンドのあ（WL）(LG)(スピード)",
+"レジェンド ラスカルヒロ(LG)(スピード)",
+"ヨコヅナ プルン(LG)(スピード)",
+"家ねこ(LG)(スピード)",
+"覚醒人狼(LG)(スピード)",
+"吸血女王 シルヴィア(LG)(スピード)",
+"黒ギャル ミオ(LG)(スピード)",
+"三方の官女 アオイ(LG)(スピード)",
+"深緑の剣姫 アリシア(LG)(スピード)",
+"神秘の刀姫 アリシア(LG)(スピード)",
+"聖夜の剣姫 アリシア(LG)(スピード)",
+"西瓜の赤姫 スズカ(LG)(スピード)",
+"蒼炎将軍 アルフレッド(LG)(スピード)",
+"風のオニ様 ふぅちゃん(LG)(スピード)",
+"泡沫の踊り子 リズ(LG)(スピード)",
+"無限の射撃手 コスモ(LG)(スピード)",
+"門番のシロ(LG)(スピード)",
+"龍を喚ぶ者 ミヅハ(LG)(スピード)",
+"煌星 キノノ(LG)(スピード)",
+"薔薇妖精 ローズ(LG)(スピード)",
+"アオイ(LG)(ハイジャンプ)",
+"うさぎのマーチ メイ(LG)(ハイジャンプ)",
+"サマービーチ オリオン(LG)(ハイジャンプ)",
+"しょこらびっと ホワイト(LG)(ハイジャンプ)",
+"ディーン(LG)(ハイジャンプ)",
+"のあ（PL）(LG)(ハイジャンプ)",
+"のあ（囚人）(LG)(ハイジャンプ)",
+"バスティオン(LG)(ハイジャンプ)",
+"ヒロ（MG）(LG)(ハイジャンプ)",
+"ヒロ（囚人）(LG)(ハイジャンプ)",
+"ぼのぼの(LG)(ハイジャンプ)",
+"マスティフ(LG)(ハイジャンプ)",
+"ミニスカイ（水着）(LG)(ハイジャンプ)",
+"ゆあんくん（囚人）(LG)(ハイジャンプ)",
+"ユニバース(LG)(ハイジャンプ)",
+"ラムダ(LG)(ハイジャンプ)",
+"るな（囚人）(LG)(ハイジャンプ)",
+"レジェンドふなっしー(LG)(ハイジャンプ)",
+"暗夜頭領 カルロ・ロッソ(LG)(ハイジャンプ)",
+"黒炎のカルロ・ロッソ(LG)(ハイジャンプ)",
+"黒牙拳撃 スマッシュ(LG)(ハイジャンプ)",
+"黒鳶の男雛 コハク(LG)(ハイジャンプ)",
+"粛生の発明家 グラム(LG)(ハイジャンプ)",
+"赤鼻のトナカイ ひつじ執事(LG)(ハイジャンプ)",
+"竜騎士 ノヴァ(LG)(ハイジャンプ)",
+"恋衣 クママ(LG)(ハイジャンプ)",
+"Mr.ウール(LG)(ワープ)",
+"イースターバニー オリオン(LG)(ワープ)",
+"えと（MG）(LG)(ワープ)",
+"えと（囚人）(LG)(ワープ)",
+"かどっこおじさん(LG)(ワープ)",
+"カレン(LG)(ワープ)",
+"シー(LG)(ワープ)",
+"じゃぱぱ（PL）(LG)(ワープ)",
+"ステラ(LG)(ワープ)",
+"スペースボーイ(LG)(ワープ)",
+"たっつん（囚人）(LG)(ワープ)",
+"ブルー・ブレイズ(LG)(ワープ)",
+"ベノモス(LG)(ワープ)",
+"マスクド メノー(LG)(ワープ)",
+"マヤ(LG)(ワープ)",
+"メタリックボクセルじゃぱぱ(LG)(ワープ)",
+"もふ（PL）(LG)(ワープ)",
+"ルミナ(LG)(ワープ)",
+"レジェンドおらふくん(LG)(ワープ)",
+"レジェンドじゃぱぱ（WL）(LG)(ワープ)",
+"月の市民 ペーター(LG)(ワープ)",
+"黒騎士 アリシア(LG)(ワープ)",
+"紫蝶の刃 ヴァルツ(LG)(ワープ)",
+"大賢者 オリオン(LG)(ワープ)",
+"蒼天の怪盗 レオン(LG)(ワープ)",
+"堕光 レッド・フレイム(LG)(ワープ)",
+"桃の舞姫 リズ(LG)(ワープ)",
+"白風の竜騎士 ノヴァ(LG)(ワープ)",
+"夢見る少女 パジャマリズ(LG)(ワープ)",
+"LGシヴァ（海賊）(LG)(ハイド)",
+"うり（MG）(LG)(ハイド)",
+"シヴァ（囚人）(LG)(ハイド)",
+"ディノシャーク(LG)(ハイド)",
+"フウマ(LG)(ハイド)",
+"レジェンド ラスカルどぬく(LG)(ハイド)",
+"ミニラブ（水着）(LG)(ハイド)",
+"もふ（MG）(LG)(ハイド)",
+"ラビ(LG)(ハイド)",
+"織田信長(LG)(ハイド)",
+"完全究極忍者(LG)(ハイド)",
+"聖夜の魔法 リーナ(LG)(ハイド)",
+"暁の浪漫 鞠(LG)(ハイド)",
+"餅つき名人 バニ太(LG)(ハイド)",
+"舐瓜の緑姫 メノー(LG)(ハイド)",
+"うり（囚人）(LG)(リムーブ)",
+"エイル(LG)(リムーブ)",
+"シルバーねこ(LG)(リムーブ)",
+"ダンデライオン(LG)(リムーブ)",
+"どぬく（PL）(LG)(リムーブ)",
+"のあ（MG）(LG)(リムーブ)",
+"ヒロ（PL）(LG)(リムーブ)",
+"フジフジ(LG)(リムーブ)",
+"メガモリ明美(LG)(リムーブ)",
+"ムーンラビット ホワイト(LG)(リムーブ)",
+"もふ（囚人）(LG)(リムーブ)",
+"レジェンドぼんじゅうる(LG)(リムーブ)",
+"宇宙ねこ(出勤)(LG)(リムーブ)",
+"豪運バニーガール レイラ(LG)(リムーブ)",
+"光の騎士 アリシア(LG)(リムーブ)",
+"聖樹 ウッドモッグ(LG)(リムーブ)",
+"魔公爵 ルシウス(LG)(リムーブ)",
+"浴衣アリシア(LG)(リムーブ)",
+"エッグハンター カルロ(LG)(グラビティ)",
+"おさんぽカエル プティ(LG)(グラビティ)",
+"じゃぱぱ(新通常)(LG)(グラビティ)",
+"スペースプリンセス(LG)(グラビティ)",
+"チョコレートプリンセス(LG)(グラビティ)",
+"どぬく（MG）(LG)(グラビティ)",
+"ドボッグ(LG)(グラビティ)",
+"なおきり（PL）(LG)(グラビティ)",
+"パンプキンプリンセス メイ(LG)(グラビティ)",
+"ひにゃ(LG)(グラビティ)",
+"ミニレッド（水着）(LG)(グラビティ)",
+"銀河の冒険者 アストロ(LG)(グラビティ)",
+"鷹の目 エレン(LG)(グラビティ)",
+"片思いの乙女 カグヤ(LG)(グラビティ)",
+"徳川家康(LG)(グラビティ)",
+"イエロー・スラッシュ(LG)(サンダー)",
+"うり（PL）(LG)(サンダー)",
+"えと（新通常）(LG)(サンダー)",
+"サンドラ（覚醒）(LG)(サンダー)",
+"くまもん(LG)(サンダー)",
+"ゴールドねこ(LG)(サンダー)",
+"ダークプリンセス(LG)(サンダー)",
+"たっつん（MG）(LG)(サンダー)",
+"トゥルーヒーロー(LG)(サンダー)",
+"なおきり（囚人）(LG)(サンダー)",
+"バレンタインムーン(LG)(サンダー)",
+"ゆあんくん（MG）(LG)(サンダー)",
+"ラトナ(LG)(サンダー)",
+"レジェンドドズル(LG)(サンダー)",
+"宇佐美の親父（覚醒）(LG)(サンダー)",
+"桜龍の雛姫様 ミヅハ(LG)(サンダー)",
+"閃光のアルフレッド(LG)(サンダー)",
+"祖先のネコ(LG)(サンダー)",
+"魔王 デストルド(LG)(サンダー)",
+"幽霊船長 アルフレッド(LG)(サンダー)",
+"浴衣ミヅハ(LG)(サンダー)",
+"雷のオニ様 らぃちゃん(LG)(サンダー)",
+"流星乱舞 スペースプリンセス(LG)(サンダー)",
+"龍巫女 ミヅハ(LG)(サンダー)",
+"涼風の巫女 ミヅハ(LG)(サンダー)",
+"零度の蒼牙 ゼルヴァ(LG)(サンダー)",
+"シヴァ（MG）(LG)(スロウ)",
+"グリーン・ウィスパー(LG)(スロウ)",
+"ソルジャー(LG)(スロウ)",
+"なおきり(新通常)(LG)(スロウ)",
+"ヤマンバ サチエ(LG)(スロウ)",
+"警視総監 シェルフ(LG)(スロウ)",
+"紅の舞 椿(LG)(スロウ)",
+"魅惑の魔法少女 リーナ(LG)(スロウ)",
+"浴衣リズ(LG)(スロウ)",
+"たらこクマ(EP)(ブレイク)",
+"ディノシャーク（桃花）(EP)(ブレイク)",
+"ディノシャーク（白雪）(EP)(ブレイク)",
+"ディノシャーク（苺）(EP)(ブレイク)",
+"パステルレッドねこEP)(ブレイク)",
+"ミニスカイピエロ(EP)(ブレイク)",
+"ラスカルどぬく(EP)(ブレイク)",
+"ラスカルヒロ(EP)(ブレイク)",
+"ゆあんくん（海賊）(EP)(ブレイク)",
+"海斗(EP)(ブレイク)",
+"LOVEクマ(EP)(ウェイト)",
+"じゃぱぱ（海賊）(EP)(ウェイト)",
+"ディノシャーク（陽光）(EP)(ウェイト)",
+"パステルオレンジねこ(EP)(ウェイト)",
+"ラスカルうり(EP)(ウェイト)",
+"緑アストロ(EP)(ウェイト)",
+"アルフレッド(EP)(スピード)",
+"えと（SH）(EP)(スピード)",
+"おそろしいクマ(EP)(スピード)",
+"オランジェット カレン(EP)(スピード)",
+"かどっこチワワ(EP)(スピード)",
+"くまもん（アリシア）(EP)(スピード)",
+"サイカツ(EP)(スピード)",
+"じゃぱぱ(EP)(スピード)",
+"スズカ(EP)(スピード)",
+"すもっぴ（アリシア）(EP)(スピード)",
+"シヴァ（海賊）(EP)(スピード)",
+"シルクロード(EP)(スピード)",
+"たっつん（SH）(EP)(スピード)",
+"たっつん（海賊）(EP)(スピード)",
+"ディノシャーク（鉛舟）(EP)(スピード)",
+"ディノシャーク（柿）(EP)(スピード)",
+"ディノシャーク（大地）(EP)(スピード)",
+"のあ(EP)(スピード)",
+"のあ（WL）(EP)(スピード)",
+"のあ（海賊）(EP)(スピード)",
+"はじめしゃちょー(EP)(スピード)",
+"パステルイエローねこ(EP)(スピード)",
+"ひつじ執事(EP)(スピード)",
+"ふなっしー(EP)(スピード)",
+"ミニエリートラブ(EP)(スピード)",
+"ミニラブ(EP)(スピード)",
+"ミニラブウィッチ(EP)(スピード)",
+"ミニレッド(EP)(スピード)",
+"メイ(EP)(スピード)",
+"ラスカルたっつん(EP)(スピード)",
+"りもこん(EP)(スピード)",
+"宇佐美の親父(EP)(スピード)",
+"木村良平(EP)(スピード)",
+"狂気の科学者 サイエン(EP)(スピード)",
+"囚人ねこ(EP)(スピード)",
+"将軍(EP)(スピード)",
+"人狼(EP)(スピード)",
+"赤龍 ミヅハ(EP)(スピード)",
+"樽美酒 研ニ(EP)(スピード)",
+"えと（海賊）(EP)(ハイジャンプ)",
+"エリートスカイ(EP)(ハイジャンプ)",
+"エリートポップ(EP)(ハイジャンプ)",
+"エリートラブ(EP)(ハイジャンプ)",
+"かどっこチキン(EP)(ハイジャンプ)",
+"くま(EP)(ハイジャンプ)",
+"ジグザール(EP)(ハイジャンプ)",
+"シンカ(EP)(ハイジャンプ)",
+"タコ星人(EP)(ハイジャンプ)",
+"ディノシャーク（真珠）(EP)(ハイジャンプ)",
+"ディノシャーク（青空）(EP)(ハイジャンプ)",
+"ディノシャーク（薄墨）(EP)(ハイジャンプ)",
+"とーや(EP)(ハイジャンプ)",
+"ノヴァ(EP)(ハイジャンプ)",
+"ハムスター(EP)(ハイジャンプ)",
+"パステルブルーねこ(EP)(ハイジャンプ)",
+"ピエロねこ(EP)(ハイジャンプ)",
+"ヒロ(EP)(ハイジャンプ)",
+"ボクセルアルフレッド(EP)(ハイジャンプ)",
+"ボクセルミヅハ(EP)(ハイジャンプ)",
+"ミニスカイ(EP)(ハイジャンプ)",
+"モトキ(EP)(ハイジャンプ)",
+"もふ（SH）(EP)(ハイジャンプ)",
+"ラスカルゆあんくん(EP)(ハイジャンプ)",
+"ゆあんくん(EP)(ハイジャンプ)",
+"ゆあんくん（WL）(EP)(ハイジャンプ)",
+"ゆめかわプリンセス(EP)(ハイジャンプ)",
+"ゆめかわ宇宙ねこ(EP)(ハイジャンプ)",
+"るな(EP)(ハイジャンプ)",
+"るな（WL）(EP)(ハイジャンプ)",
+"泣きクマ(EP)(ハイジャンプ)",
+"月の王様(EP)(ハイジャンプ)",
+"紫龍 ノヴァ(EP)(ハイジャンプ)",
+"sa2(EP)(ワープ)",
+"うり（SH）(EP)(ワープ)",
+"うり（海賊）(EP)(ワープ)",
+"えと(EP)(ワープ)",
+"えと（WL）(EP)(ワープ)",
+"エリートレッド(EP)(ワープ)",
+"オリオン(EP)(ワープ)",
+"かどっこハシビロコウ(EP)(ワープ)",
+"カルロ・ロッソ(EP)(ワープ)",
+"くまもん（ミヅハ）(EP)(ワープ)",
+"コヤッキー(EP)(ワープ)",
+"しゅうと(EP)(ワープ)",
+"ストロベリーチョコ ルミナ(EP)(ワープ)",
+"すもっぴ（オリオン）(EP)(ワープ)",
+"たっつん(EP)(ワープ)",
+"たっつん（WL）(EP)(ワープ)",
+"だい(EP)(ワープ)",
+"チョコミント エイル(EP)(ワープ)",
+"デストルド(EP)(ワープ)",
+"てつや(EP)(ワープ)",
+"どぬく(EP)(ワープ)",
+"どぬく（WL）(EP)(ワープ)",
+"トミー(EP)(ワープ)",
+"のあ（SH）(EP)(ワープ)",
+"ボクセルアリシア(EP)(ワープ)",
+"マサイ(EP)(ワープ)",
+"ミニHIKAKIN(EP)(ワープ)",
+"ミニエリートレッド(EP)(ワープ)",
+"ミニレッドウルフ(EP)(ワープ)",
+"ゆめかわオリオン(EP)(ワープ)",
+"ラスカルもふ(EP)(ワープ)",
+"リザ(EP)(ワープ)",
+"ルカガール(EP)(ワープ)",
+"レフェリーねこ(EP)(ワープ)",
+"官女 アオイ(EP)(ワープ)",
+"桃アストロ(EP)(ワープ)",
+"白クマ(EP)(ワープ)",
+"喜矢武 豊(EP)(ワープ)",
+"カンタ(EP)(ハイド)",
+"きょん(EP)(ハイド)",
+"サンドラ（影）(EP)(ハイド)",
+"シヴァ（SH）(EP)(ハイド)",
+"シヴァ（WL）(EP)(ハイド)",
+"ディノシャーク(空豆)(EP)(ハイド)",
+"なおきり（WL）(EP)(ハイド)",
+"ぴょんちー（ミヅハ）(EP)(ハイド)",
+"ぷちぷち(EP)(ハイド)",
+"ミントねこ(EP)(ハイド)",
+"メノー(EP)(ハイド)",
+"ンダホ(EP)(ハイド)",
+"鞠(EP)(ハイド)",
+"白アストロ(EP)(ハイド)",
+"白龍 ミヅハ(EP)(ハイド)",
+"橙アストロ(EP)(ハイド)",
+"うり(EP)(リムーブ)",
+"うり（WL）(EP)(リムーブ)",
+"かざね(EP)(リムーブ)",
+"きゅるきゅるクマ(EP)(リムーブ)",
+"くまもん（カルロ）(EP)(リムーブ)",
+"じぇんとるねこ(EP)(リムーブ)",
+"たっか(EP)(リムーブ)",
+"タイガ(EP)(リムーブ)",
+"ディノシャーク（紫紺）(EP)(リムーブ)",
+"ディノシャーク（葡萄）(EP)(リムーブ)",
+"どぬく（海賊）(EP)(リムーブ)",
+"なおきり（SH）(EP)(リムーブ)",
+"ぴょんちー（ルカ）(EP)(リムーブ)",
+"ベノモス(EP)(リムーブ)",
+"ホワイトムーン(EP)(リムーブ)",
+"ぼのぼの（泣き）(EP)(リムーブ)",
+"ミニエリートスカイ(EP)(リムーブ)",
+"ミニポップ(EP)(リムーブ)",
+"もふ(EP)(リムーブ)",
+"もふ（WL）(EP)(リムーブ)",
+"ラスカルなおきり(EP)(リムーブ)",
+"ラスカルのあ(EP)(リムーブ)",
+"男雛ねこ(EP)(リムーブ)",
+"kouichitv(EP)(グラビティ)",
+"あかさか(EP)(グラビティ)",
+"エリートクラゲ(EP)(グラビティ)",
+"かどっこカバ（スイカ）(EP)(グラビティ)",
+"ザカオ(EP)(グラビティ)",
+"じゃぱぱ（WL）(EP)(グラビティ)",
+"なおきり(EP)(グラビティ)",
+"なおきり（海賊）(EP)(グラビティ)",
+"ディノシャーク（ツナ）(EP)(グラビティ)",
+"ベアクマ(EP)(グラビティ)",
+"ふうはや(EP)(グラビティ)",
+"マックスむらい(EP)(グラビティ)",
+"もふ（海賊）(EP)(グラビティ)",
+"ラスカルえと(EP)(グラビティ)",
+"ゆあんくん（SH）(EP)(グラビティ)",
+"雛巫女 ミヅハ(EP)(グラビティ)",
+"TAMAchan(EP)(サンダー)",
+"おかん(EP)(サンダー)",
+"ディノシャーク（夜光）(EP)(サンダー)",
+"ディノシャーク（董）(EP)(サンダー)",
+"けーた(EP)(サンダー)",
+"シヴァ(EP)(サンダー)",
+"ダーマ(EP)(サンダー)",
+"ヒロ（SH）(EP)(サンダー)",
+"ヒロ（WL）(EP)(サンダー)",
+"ヒロ（海賊）(EP)(サンダー)",
+"ぴょんちー（アリシア）(EP)(サンダー)",
+"ミヅハ(EP)(サンダー)",
+"一つ目クマ(EP)(サンダー)",
+"不死鳥の悔悔(EP)(サンダー)",
+"くまもん（オリオン）(EP)(スロウ)",
+"じゃぱぱ（SH）(EP)(スロウ)",
+"ゾンビクマ(EP)(スロウ)",
+"すもっぴ（ガブリエル）(EP)(スロウ)",
+"ディノシャーク（チョコ）(EP)(スロウ)",
+"ディノシャーク（薄紅）(EP)(スロウ)",
+"ディノシャーク（薄水）(EP)(スロウ)",
+"どぬく（SH）(EP)(スロウ)",
+"パステルパープルねこ(EP)(スロウ)",
+"ぼのぼの（照れ）(EP)(スロウ)",
+"ミニエリートポップ(EP)(スロウ)",
+"ミニポップスカル(EP)(スロウ)",
+"ラスカルシヴァ(EP)(スロウ)",
+"ラスカルじゃぱぱ(EP)(スロウ)",
+"リンゴねこ(EP)(スロウ)",
+"物知りクマ(EP)(スロウ)",
+"鬼龍院 翔(EP)(スロウ)",
+"かどっこくま(SR)(ブレイク)",
+"ボクセルのあ(SR)(ブレイク)",
+"CAG-T2(SR)(ブレイク)",
+"なし(SR)(ウェイト)",
+"アサシンムーン(SR)(スピード)",
+"うちゅうねこ(SR)(スピード)",
+"かどっこカバ(SR)(スピード)",
+"かどっこねこ(SR)(スピード)",
+"かどっこひよこ(SR)(スピード)",
+"ガロ(SR)(スピード)",
+"サイエン(SR)(スピード)",
+"サンドラ(アサシン)(SR)(スピード)",
+"しばいぬくん(SR)(スピード)",
+"どてねくん(SR)(スピード)",
+"バナナねこ(SR)(スピード)",
+"パンプキンホネホネマン(SR)(スピード)",
+"ヒカキン(囚人Ver.)(SR)(スピード)",
+"ボクセルラスカル(SR)(スピード)",
+"プリンス(SR)(スピード)",
+"ムチムチポリス(SR)(スピード)",
+"ヤンキーバナナねこ(SR)(スピード)",
+"ラブ(SR)(スピード)",
+"レッド(SR)(スピード)",
+"ワイルドノーマル(SR)(スピード)",
+"猫利家(SR)(スピード)",
+"ケモノーマル(SR)(ハイジャンプ)",
+"スマッシュ(SR)(ハイジャンプ)",
+"たんけんねこ(SR)(ハイジャンプ)",
+"ボクセルじゃぱぱ(SR)(ハイジャンプ)",
+"ボクセルふなっしー(SR)(ハイジャンプ)",
+"ホワイト(SR)(ハイジャンプ)",
+"ホワイトタキシード(SR)(ハイジャンプ)",
+"ボクセルゆあんくん(SR)(ハイジャンプ)",
+"レッド&ふなっしー(SR)(ハイジャンプ)",
+"ロボドッグ(SR)(ハイジャンプ)",
+"使い魔 ウッドモッグ(SR)(ハイジャンプ)",
+"新春ホワイト(SR)(ハイジャンプ)",
+"夜桜ホワイト(SR)(ハイジャンプ)",
+"ゴールドおかん(SR)(ワープ)",
+"ヘラクレスくん(SR)(ワープ)",
+"ホワイトドレス(SR)(ワープ)",
+"ボクセルうり(SR)(ワープ)",
+"猫信長(SR)(ワープ)",
+"かどっこコアラ(SR)(ハイド)",
+"かどっこたぬき(SR)(ハイド)",
+"ゴーストくん(SR)(ハイド)",
+"ボクセルなおきり(SR)(ハイド)",
+"究極忍者(SR)(ハイド)",
+"キューティ(人狼Ver.)(SR)(リムーブ)",
+"クワガタくん(SR)(リムーブ)",
+"ポップ(SR)(リムーブ)",
+"リズ(SR)(リムーブ)",
+"使い魔 プルン(SR)(リムーブ)",
+"正月プルン(SR)(リムーブ)",
+"CA-T2(SR)(グラビティ)",
+"クラゲ星人(SR)(グラビティ)",
+"ゴールドあかさか(SR)(グラビティ)",
+"スカイ(SR)(グラビティ)",
+"月姫カグヤ(SR)(グラビティ)",
+"鉄砲玉の宇佐美(SR)(グラビティ)",
+"ボクセルシヴァ(SR)(サンダー)",
+"猫忍(SR)(サンダー)",
+"兵隊ホネホネマン(SR)(サンダー)",
+"ボクセルえと(SR)(スロウ)",
+"猫政宗(SR)(スロウ)",
+"CAG-T1(R)(ブレイク)",
+"なし(R)(ウェイト)",
+"サンドラ(R)(スピード)",
+"ダッシュ(R)(スピード)",
+"ノーマル（男）(R)(スピード)",
+"ノーマル（女）(R)(スピード)",
+"パワー(R)(スピード)",
+"ヒカキン(コロコロVer.)(R)(スピード)",
+"ホネホネマン(R)(スピード)",
+"ラスカル!?(R)(スピード)",
+"ラスカル??(R)(スピード)",
+"ラッキー(R)(スピード)",
+"桜(R)(スピード)",
+"白夜(R)(スピード)",
+"武士(R)(スピード)",
+"アイキュー(R)(ハイジャンプ)",
+"ラフ(R)(ハイジャンプ)",
+"下っ端の宇佐美(R)(ハイジャンプ)",
+"エース(R)(ワープ)",
+"なし(R)(ハイド)",
+"キューティ(R)(リムーブ)",
+"CA-T1(R)(グラビティ)",
+"なし(R)(サンダー)",
+"なし(R)(スロウ)"
+];
+
+const CHAR_DATA = [
+  {
+    name: "ハロメイ@うふふ",
+    img: "https://pbs.twimg.com/media/G4QToE7XYAAKuiS?format=jpg&name=medium",
+  },
+  {
+    name: "浴衣ミヅハ@うふふ",
+    img: "https://pbs.twimg.com/media/G3ii5z7XcAIanbv?format=jpg&name=large",
+  },
+  {
+    name: "闇堕ちレッド@うふふ",
+    img: "https://pbs.twimg.com/media/G2QBu81bsAA-tIY?format=jpg&name=large",
+  },
+  {
+    name: "ゆめプリ@うふふ",
+    img: "https://pbs.twimg.com/media/G1SwTnmbQAkzLcR?format=jpg&name=large",
+  },
+  {
+    name: "にじっくま@うふふ",
+    img: "https://pbs.twimg.com/media/G0UOJl7aMAAODvc?format=jpg&name=large",
+  },
+  {
+    name: "ゼル/ヴィア@うふふ",
+    img: "https://pbs.twimg.com/media/G4vhqhlaIAAamAp?format=jpg&name=large",
+  },
+  {
+    name: "眠リズ@べりぃ",
+    img: "https://pbs.twimg.com/media/G12fE7Nb0AMqfx9?format=jpg&name=medium",
+  },
+  {
+    name: "イスオリ@べりぃ",
+    img: "https://pbs.twimg.com/media/G17gAY8agAAy_C1?format=jpg&name=medium",
+  },
+  {
+    name: "イスオリ鬼鮫@べりぃ",
+    img: "https://pbs.twimg.com/media/G2FN-W8bMAA9CRv?format=jpg&name=medium",
+  },
+  {
+    name: "クリシア@初心者",
+    img: "https://pbs.twimg.com/media/GfozgFFbcAA8My1?format=jpg&name=large",
+  },
+  {
+    name: "桜ミヅハ@初心者",
+    img: "https://pbs.twimg.com/media/Gf3DzH7awAIJHT0?format=jpg&name=large",
+  },
+  {
+    name: "ミヅハ@初心者",
+    img: "https://pbs.twimg.com/media/GgDFhn-a8AADMpa?format=jpg&name=large",
+  },
+  {
+    name: "イースターカルロ@初心者",
+    img: "https://pbs.twimg.com/media/GgWEw6JbEAAasFS?format=jpg&name=large",
+  },
+  {
+    name: "アルフレッド@初心者",
+    img: "https://pbs.twimg.com/media/GgsqOSLaMAAbvUf?format=jpg&name=large",
+  },
+  {
+    name: "リーナ@初心者",
+    img: "https://pbs.twimg.com/media/GhERSQlaMAAGRWq?format=jpg&name=large",
+  },
+  {
+    name: "船長アルフ@初心者",
+    img: "https://pbs.twimg.com/media/GhqU80hbkAAZz7P?format=jpg&name=large",
+  },
+  {
+    name: "じゃぱぱPL@初心者",
+    img: "https://pbs.twimg.com/media/GiG3qtuaEAAmpLp?format=jpg&name=large",
+  },
+  {
+    name: "巫女シア@初心者",
+    img: "https://pbs.twimg.com/media/GjU_06fbMAANuIs?format=jpg&name=large",
+  },
+  {
+    name: "リズ@初心者",
+    img: "https://pbs.twimg.com/media/GkO7AFTWEAAD6nw?format=jpg&name=large",
+  },
+  {
+    name: "チョコプリ@初心者",
+    img: "https://pbs.twimg.com/media/Gjv-PzbaAAApXTH?format=jpg&name=large",
+  },
+  {
+    name: "アリシア3人@初心者",
+    img: "https://pbs.twimg.com/media/Gk9jZHjasAExHHw?format=jpg&name=large",
+  },
+  {
+    name: "ニャックルガール@初心者",
+    img: "https://pbs.twimg.com/media/GmeM1T0akAAXAMy?format=jpg&name=large",
+  },
+  {
+    name: "イスオリ@初心者",
+    img: "https://pbs.twimg.com/media/Gnxl8w7bMAAaFmj?format=jpg&name=large",
+  },
+  {
+    name: "ひにゃ@初心者",
+    img: "https://pbs.twimg.com/media/Gqf0S-5XoAA8RN3?format=jpg&name=large",
+  },
+  {
+    name: "ダクプリ@初心者",
+    img: "https://pbs.twimg.com/media/GtaLRmqacAAP0Mc?format=jpg&name=large",
+  },
+  {
+    name: "水着アリシア@初心者",
+    img: "https://pbs.twimg.com/media/G5LOZdubgAAV1wj?format=jpg&name=medium",
+  },
+  {
+    name: "ミニイスオリ@初心者",
+    img: "https://pbs.twimg.com/media/G5LOl0ubMAAwz-2?format=jpg&name=900x900",
+  },
+  {
+    name: "ミニハロメイ@初心者",
+    img: "https://pbs.twimg.com/media/G5LOl0vbIAAL38l?format=jpg&name=900x900",
+  },
+  {
+    name: "クリシア@べりぃ",
+    img: "https://pbs.twimg.com/media/G5LOl0zbMAA7VOA?format=jpg&name=medium",
+  },
+  {
+    name: "浴衣リズ@初心者",
+    img: "https://pbs.twimg.com/media/G5LOl1DagAAoebU?format=jpg&name=900x900",
+  },
+  {
+    name: "水着オリオン@初心者",
+    img: "https://pbs.twimg.com/media/G5LPOu_aUAAFuE7?format=jpg&name=medium",
+  },
+  {
+    name: "クリスマス羊@かぼち",
+    img: "https://pbs.twimg.com/media/G5LPOu_bIAQp0ND?format=jpg&name=small",
+  },
+  {
+    name: "眠ミヅハ@べりぃ",
+    img: "https://pbs.twimg.com/media/G5LPOvBboAAGdFN?format=jpg&name=medium",
+  },
+  {
+    name: "アリシア@べりぃ",
+    img: "https://pbs.twimg.com/media/G5LPOvAasAAWvsx?format=jpg&name=large",
+  },
+    {
+    name: "桜アリシアチョコ@べりぃ",
+    img: "https://pbs.twimg.com/media/G5LUR1NbIAUhKMr?format=jpg&name=medium",
+  },
+  {
+    name: "眠アリシア@べりぃ",
+    img: "https://pbs.twimg.com/media/G5LQCqpaUAAD50I?format=jpg&name=medium",
+  },
+  {
+    name: "眠リズ@べりぃ",
+    img: "https://pbs.twimg.com/media/G5LQCqnbIAITHLh?format=jpg&name=medium",
+  },
+  {
+    name: "イスオリ@べりぃ",
+    img: "https://pbs.twimg.com/media/G5LQCqobIAE3fCI?format=jpg&name=large",
+  },
+  {
+    name: "ひにゃ@べりぃ",
+    img: "https://pbs.twimg.com/media/G5LQzTlaMAACkgy?format=jpg&name=medium",
+  },
+  {
+    name: "バレルミ@べりぃ",
+    img: "https://pbs.twimg.com/media/G5LQzTmbIAE3q46?format=jpg&name=large",
+  },
+  {
+    name: "じぇんとる猫@非公開",
+    img: "https://pbs.twimg.com/media/G5LQzTkbIAAmD8U?format=jpg&name=medium",
+  },
+  {
+    name: "チョコ銀ラス@べりぃ",
+    img: "https://pbs.twimg.com/media/G5LTbP3bIAE-Gis?format=jpg&name=medium",
+  },
+  {
+    name: "ハロメイ@べりぃ",
+    img: "https://pbs.twimg.com/media/G5LTbP0aAAAul2n?format=jpg&name=medium",
+  },
+  {
+    name: "桜ミヅハ@べりぃ",
+    img: "https://pbs.twimg.com/media/G5LTbP6bIAE4ljp?format=jpg&name=medium",
+  },
+  {
+    name: "アリシア@べりぃ",
+    img: "https://pbs.twimg.com/media/G5LTbP3bIAMqQ5o?format=jpg&name=medium",
+  },
+  {
+    name: "桜ミヅハ姉妹@べりぃ",
+    img: "https://pbs.twimg.com/media/G5LT5DobIAA-hq3?format=jpg&name=medium",
+  },
+  {
+    name: "リーナ/船長@べりぃ",
+    img: "https://pbs.twimg.com/media/G5LT5DpbIAEhewc?format=jpg&name=medium",
+  },
+  {
+    name: "ゆめかわ3人@べりぃ",
+    img: "https://pbs.twimg.com/media/G5LT5DubIAAo_ob?format=jpg&name=medium",
+  },
+  {
+    name: "桜ミヅハ@べりぃ",
+    img: "https://pbs.twimg.com/media/G5LT5DubIAEC9yM?format=jpg&name=medium",
+  },
+    {
+    name: "リーナ@べりぃ",
+    img: "https://pbs.twimg.com/media/G5LUR1LbIAI-KA_?format=jpg&name=medium",
+  },
+  {
+    name: "クリシア桜ミヅハ@べりぃ",
+    img: "https://pbs.twimg.com/media/G5LUR1MbIAIx3ZE?format=jpg&name=medium",
+  },
+  {
+    name: "クリリーナ@べりぃ ",
+    img: "https://pbs.twimg.com/media/G5LU6dxbsAApimR?format=jpg&name=large",
+  },
+  {
+    name: "チョコプリ@べりぃ",
+    img: "https://pbs.twimg.com/media/G5LU6dybIAIkjlF?format=jpg&name=large",
+  },
+  {
+    name: "ハロメイレオン@べりぃ",
+    img: "https://pbs.twimg.com/media/G5LU6d0bIAExezx?format=jpg&name=medium",
+  },
+  {
+    name: "ヴァルツフィー@べりぃ",
+    img: "https://pbs.twimg.com/media/G5LU6d4bIAA6C7R?format=jpg&name=large",
+  },
+  {
+    name: "クリスマス3@べりぃ",
+    img: "https://pbs.twimg.com/media/G5LVVmEbgAA1Lq9?format=jpg&name=medium",
+  },
+  {
+    name: "桜ミヅハ@べりぃ",
+    img: "https://pbs.twimg.com/media/G5LVVmBbcAA8yKz?format=jpg&name=medium",
+  },
+  {
+    name: "ハロメイ@べりぃ",
+    img: "https://pbs.twimg.com/media/G5LVVmBbkAAj4v5?format=jpg&name=medium",
+  },
+  {
+    name: "巫女シア@べりぃ",
+    img: "https://pbs.twimg.com/media/G5LVVmFbEAAXNBo?format=jpg&name=medium",
+  },
+  {
+    name: "旧脱スカイ@べりぃ",
+    img: "https://pbs.twimg.com/media/G5LYnR2b0AAeOKP?format=jpg&name=large",
+  },
+  {
+    name: "4人衣装@だつぷろしたい",
+    img: "https://pbs.twimg.com/media/G5LYnSHbIAAkByu?format=jpg&name=large",
+  },
+  {
+    name: "リーナ@かぼち",
+    img: "https://pbs.twimg.com/media/G5LYnSFawAAwATx?format=jpg&name=900x900",
+  },
+  {
+    name: "イスオリ@初心者",
+    img: "https://pbs.twimg.com/media/G5LYnSHbIAMjCvG?format=jpg&name=medium",
+  },
+  {
+    name: "クリシア告白@初心者",
+    img: "https://pbs.twimg.com/media/G5LZVGtbMAAsoKf?format=jpg&name=medium",
+  },
+  {
+    name: "クリシア@べりぃ",
+    img: "https://pbs.twimg.com/media/G5LUR1KbIAUzlZS?format=jpg&name=large",
+  }
+];
+
+const catalog = document.getElementById("charCatalog");
+const catalogGrid = document.getElementById("catalogGrid");
+const searchInput = document.getElementById("catalogSearch");
+
+function showCatalog() {
+  document.getElementById("menu").style.display = "none";
+  document.getElementById("codeList").style.display = "none";
+  document.getElementById("copyNoteArea").style.display = "none";
+  catalog.style.display = "flex";
+  renderCharacters(CHAR_DATA);
+}
+
+document.getElementById("backCatalogBtn").onclick = () => {
+  catalog.style.display = "none";
+  document.getElementById("menu").style.display = "flex";
+};
+
+document.getElementById("openCatalog").onclick = showCatalog;
+
+function renderCharacters(list) {
+  catalogGrid.innerHTML = "";
+  list.forEach(c => {
+    const tile = document.createElement("div");
+    tile.className = "char-tile";
+    tile.innerHTML = `
+      <img src="${c.img}">
+      <div>${c.name}</div>
+    `;
+    catalogGrid.appendChild(tile);
+  });
+}
+
+searchInput.oninput = () => {
+  const q = searchInput.value.toLowerCase();
+  const filtered = CHAR_DATA.filter(c =>
+    c.name.toLowerCase().includes(q)
+  );
+  renderCharacters(filtered);
+};
+
+function loadCodes(listArray,isOpt=false){
+  const list=document.getElementById("list");
+  list.innerHTML="";
+  listArray.forEach(code=>{
+    const div=document.createElement("div");
+    div.className="code-item";div.textContent=code;
+    div.addEventListener("click",()=>copyCode(code.replace(isOpt?/\(.*?\)/g:"","")));
+    list.appendChild(div);
+  });
+}
+document.getElementById("PrayerName").onclick=()=>{menu(false);loadCodes(codes1);};
+document.getElementById("IMGURL").onclick=()=>{menu(false);loadCodes(codes6,true);};
+document.getElementById("yokorowa_PRO").onclick=()=>{menu(false);loadCodes(codes5,true);};
+
+function menu(showMenu=true){
+  document.getElementById("menu").style.display=showMenu?"flex":"none";
+  document.getElementById("codeList").style.display=showMenu?"none":"flex";
+  document.getElementById("copyNoteArea").style.display="none";
+}
+document.getElementById("backBtn").onclick=()=>menu(true);
+document.getElementById("search").oninput=e=>{
+  const val=e.target.value.toLowerCase();
+  document.querySelectorAll(".code-item").forEach(i=>{
+    i.style.display=i.textContent.toLowerCase().includes(val)?"block":"none";
+  });
+};
+function copyCode(text){
+  navigator.clipboard.writeText(text).then(()=>showToast("コピーしました！"));
+}
+function showToast(msg){
+  const toast=document.getElementById("toast");
+  document.getElementById("toastText").textContent=msg;
+  toast.style.animation="slideDownUp 2.5s ease forwards";
+  setTimeout(()=>toast.style.animation="none",2500);
+}
+
+const noteArea = document.getElementById("copyNoteArea");
+const noteInput = document.getElementById("noteInput");
+const copyNoteBtn = document.getElementById("copyNoteBtn");
+const resetNoteBtn = document.getElementById("resetNoteBtn");
+const backNoteBtn = document.getElementById("backNoteBtn");
+const COPYNOTE_KEY = "usefulmenu_copynote";
+
+document.getElementById("CopyNote").onclick=()=>{
+  document.getElementById("menu").style.display="none";
+  document.getElementById("codeList").style.display="none";
+  noteArea.style.display="flex";
+  const saved = localStorage.getItem(COPYNOTE_KEY);
+  if (saved) {
+    noteInput.value = saved;
+    showToast("保存されたメモを復元しました！");
+  } else noteInput.value = "";
+};
+
+noteInput.addEventListener("input",()=>localStorage.setItem(COPYNOTE_KEY,noteInput.value));
+
+copyNoteBtn.addEventListener("click",()=>{
+  const text = noteInput.value.trim();
+  if(!text){showToast("メモが空欄です！");return;}
+  navigator.clipboard.writeText(text).then(()=>showToast("コピーしました！"));
+});
+
+resetNoteBtn.addEventListener("click",()=>{
+  if(confirm("メモをすべて削除しますか？")){
+    noteInput.value="";
+    localStorage.removeItem(COPYNOTE_KEY);
+    showToast("リセットしました！");
+  }
+});
+
+backNoteBtn.addEventListener("click",()=>{
+  noteArea.style.display="none";
+  document.getElementById("menu").style.display="flex";
+});
+
+const customMainBtn = document.getElementById("customMainBtn");
+const customArea = document.getElementById("customArea");
+const menuArea = document.getElementById("menu");
+
+customMainBtn.addEventListener("click", () => {
+  menuArea.style.display = "none";
+  customArea.style.display = "flex";
+});
+
+document.getElementById("custom_back").addEventListener("click", () => {
+  customArea.style.display = "none";
+  menuArea.style.display = "flex";
+});
+
+document.getElementById("custom_toggleFloat").onclick = () =>
+  document.getElementById("toggleFloatBtn").click();
+
+document.getElementById("custom_customweb").onclick = () =>
+  document.getElementById("customweb").click();
+
+document.getElementById("custom_changeImage").onclick = () =>
+  document.getElementById("changeImage").click();
+  
+const DEFAULT_FLOATBTN =
+  "https://pbs.twimg.com/media/G5LT5DubIAEC9yM?format=jpg&name=medium";
+const FLOATBTN_KEY = "customFloatBtn";
+
+const btnFloat = document.getElementById("toggleFloatBtn");
+const floatImg = document.getElementById("floatBtn");
+
+(function initFloatBtn() {
+  const saved = localStorage.getItem(FLOATBTN_KEY);
+  if (saved) floatImg.src = saved;
+  updateButtonState();
+})();
+
+function updateButtonState() {
+  const saved = localStorage.getItem(FLOATBTN_KEY);
+  btnFloat.textContent = saved
+    ? "Reset Button"
+    : "Custom Button";
+}
+
+btnFloat.onclick = () => {
+  const saved = localStorage.getItem(FLOATBTN_KEY);
+
+  if (saved) {
+    floatImg.src = DEFAULT_FLOATBTN;
+    localStorage.removeItem(FLOATBTN_KEY);
+    showToast("リセットしました！");
+  } else {
+    const url = prompt("浮遊ボタンの画像URLを入力");
+    if (!url) return;
+    floatImg.src = url;
+    localStorage.setItem(FLOATBTN_KEY, url);
+    showToast("画像を保存しました！");
+  }
+
+  updateButtonState();
+};
+
+const BG_KEY = "customWebURL";
+const bgFrame = document.getElementById("bgFrame");
+const btnBg = document.getElementById("customweb");
+
+(function initBG() {
+  const saved = localStorage.getItem(BG_KEY);
+  if (saved) bgFrame.src = saved;
+  updateBGState();
+})();
+
+function updateBGState() {
+  const saved = localStorage.getItem(BG_KEY);
+  btnBg.textContent = saved ? "Reset WebURL" : "Custom WebURL";
+}
+
+btnBg.onclick = () => {
+  const saved = localStorage.getItem(BG_KEY);
+  if (saved) {
+    localStorage.removeItem(BG_KEY);
+    bgFrame.src = "";
+    showToast("背景URLをリセットしました！");
+  } else {
+    const url = prompt("背景に表示するURLを入力");
+    if (!url) return;
+    bgFrame.src = url;
+    localStorage.setItem(BG_KEY, url);
+    showToast("背景を保存しました！");
+  }
+  updateBGState();
+};
+
+
+const UI_IMG_KEY = "customUIImg";
+const uiWin = document.getElementById("uiWindow");
+const btnUI = document.getElementById("changeImage");
+
+const DEFAULT_UI_BG =
+  "linear-gradient(rgba(34,34,34,0.7),rgba(34,34,34,0.5)),url('https://pbs.twimg.com/media/G5LUR1MbIAIx3ZE?format=jpg&name=medium') center/cover no-repeat";
+
+(function initUIBG() {
+  const saved = localStorage.getItem(UI_IMG_KEY);
+  if (saved) {
+    uiWin.style.background = saved;
+  }
+  updateUIState();
+})();
+
+function updateUIState() {
+  const saved = localStorage.getItem(UI_IMG_KEY);
+  btnUI.textContent = saved ? "Reset UI" : "Custom UI";
+}
+
+btnUI.onclick = () => {
+  const saved = localStorage.getItem(UI_IMG_KEY);
+  if (saved) {
+    uiWin.style.background = DEFAULT_UI_BG;
+    localStorage.removeItem(UI_IMG_KEY);
+    showToast("UI画像をリセットしました！");
+  } else {
+    const url = prompt("UI背景画像URLを入力");
+    if (!url) return;
+    const bg =
+      `linear-gradient(rgba(34,34,34,0.7),rgba(34,34,34,0.5)),url('${url}') center/cover no-repeat`;
+    uiWin.style.background = bg;
+    localStorage.setItem(UI_IMG_KEY, bg);
+    showToast("UI画像を保存しました！");
+  }
+  updateUIState();
+};
+
+const TOAST_IMG_KEY = "customToastImg";
+const toast = document.getElementById("toast");
+const btnToast = document.getElementById("custom_toastImg");
+
+const DEFAULT_TOAST_BG = "url('https://pbs.twimg.com/media/G4D_5PnXIAAc51c?format=jpg&name=small') center/cover no-repeat";
+
+(function initToastImg() {
+  const saved = localStorage.getItem(TOAST_IMG_KEY);
+  if (saved) toast.style.background = saved;
+  updateToastState();
+})();
+
+function updateToastState() {
+  const saved = localStorage.getItem(TOAST_IMG_KEY);
+  btnToast.textContent = saved ? "Reset Toast Image" : "Custom/Reset Toast";
+}
+
+btnToast.onclick = () => {
+  const saved = localStorage.getItem(TOAST_IMG_KEY);
+  if (saved) {
+    toast.style.background = DEFAULT_TOAST_BG;
+    localStorage.removeItem(TOAST_IMG_KEY);
+    showToast("通知画像をリセットしました！");
+  } else {
+    const url = prompt("通知に表示する画像URLを入力");
+    if (!url) return;
+    const bg = `url('${url}') center/cover no-repeat`;
+    toast.style.background = bg;
+    localStorage.setItem(TOAST_IMG_KEY, bg);
+    showToast("通知画像を保存しました！");
+  }
+  updateToastState();
+};
+
+const sendFeedbackBtn = document.getElementById("sendFeedbackBtn");
+const DISCORD_WEBHOOK_URL = "https://discord.com/api/webhooks/1436817378250981506/7tJCRz8kqy8Mi9-xomUbsu7ZcSbAKmaRttL6RHcVhMsZWaLqFWJ-jEsn1tkA3FAjga5m";
+const feedbackMessage = "ここにユーザーの意見を設定";
+
+sendFeedbackBtn.addEventListener("click", () => {
+  const message = prompt("記入してください");
+  if(!message){ showToast("送信キャンセル"); return; }
+
+  fetch(DISCORD_WEBHOOK_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ content: message })
+  })
+  .then(res => res.ok ? showToast("送信しました！") : showToast("送信に失敗"))
+  .catch(err => { console.error(err); showToast("エラー発生"); });
+});
+
+document.getElementById("sizeControl").oninput=e=>{
+  document.getElementById("uiWindow").style.transform=`scale(${e.target.value})`;
+};
+</script>
+</body>
+</html>
